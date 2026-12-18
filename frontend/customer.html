@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+{% block title %}Customer Dashboard – StyleLane{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  <aside class="dashboard-sidebar">
+    <div class="sidebar-profile">
+      <small>Customer Atelier</small>
+      <strong>{{ user.full_name }}</strong>
+      <span style="font-size:0.78rem;color:var(--ink-muted);">{{ user.email }}</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#sec-browse" class="sidebar-link active">Browse Collection</a>
+      <a href="#sec-orders" class="sidebar-link">Order History</a>
+      <a href="#sec-shipments" class="sidebar-link">Track Shipments</a>
+      <button type="button" class="sidebar-link" onclick="StyleLane.openCart()">Open Shopping Bag</button>
+      <a href="/" class="sidebar-link">Public Storefront</a>
+    </nav>
+    <div class="quote-banner soft-pink" style="margin:auto 0 0;padding:18px;">
+      <blockquote style="font-size:1.1rem;margin-bottom:4px;">"Dress like you are already famous."</blockquote>
+      <cite>StyleLane Customer Edit</cite>
+    </div>
+  </aside>
+
+  <main class="dashboard-main">
+    <div class="dash-header">
+      <div>
+        <span class="eyebrow">Customer Portal &bull; Protected Route</span>
+        <h1>Welcome, {{ user.full_name }}</h1>
+      </div>
+      <button type="button" class="btn btn-pink" onclick="StyleLane.openCart()">
+        View Shopping Bag (<span id="custBagCount">0</span>)
+      </button>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span>Catalog Styles</span>
+        <strong id="custTotalStyles">0</strong>
+        <small>Live fashion pieces</small>
+      </div>
+      <div class="kpi-card">
+        <span>Available Now</span>
+        <strong id="custInStock">0</strong>
+        <small>Ready for immediate dispatch</small>
+      </div>
+      <div class="kpi-card">
+        <span>Your Orders</span>
+        <strong id="custOrderCount">0</strong>
+        <small>Completed &amp; active purchases</small>
+      </div>
+      <div class="kpi-card">
+        <span>Active Shipments</span>
+        <strong id="custShipmentCount">0</strong>
+        <small>Real-time courier tracking</small>
+      </div>
+    </div>
+
+    <!-- Browse & Filter Dresses -->
+    <section id="sec-browse" class="panel-card">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Live Availability</span>
+          <h2>Browse &amp; Filter Collection</h2>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <input type="text" id="custSearch" class="form-control" placeholder="Search dresses, sarees, coats..." style="min-width:220px;" />
+          <select id="custCategory" class="form-control">
+            <option value="All">All Categories</option>
+            <option value="Dresses & Gowns">Dresses &amp; Gowns</option>
+            <option value="Ethnic & Couture">Ethnic &amp; Couture</option>
+            <option value="Outerwear & Tailoring">Outerwear &amp; Tailoring</option>
+            <option value="Tops & Shirts">Tops &amp; Shirts</option>
+            <option value="Bottoms & Sets">Bottoms &amp; Sets</option>
+          </select>
+        </div>
+      </div>
+      <div class="product-grid" id="custProductsGrid"></div>
+    </section>
+
+    <!-- Order History -->
+    <section id="sec-orders" class="panel-card">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Purchases</span>
+          <h2>Your Order History</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="luxury-table">
+          <thead>
+            <tr>
+              <th>Order Code</th>
+              <th>Items</th>
+              <th>Total (USD)</th>
+              <th>Status</th>
+              <th>Tracking #</th>
+              <th>Placed At</th>
+            </tr>
+          </thead>
+          <tbody id="custOrdersBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Shipment Tracking -->
+    <section id="sec-shipments" class="panel-card">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Logistics</span>
+          <h2>Track Your Shipments</h2>
+        </div>
+      </div>
+      <div id="custShipmentsGrid" class="kpi-grid"></div>
+    </section>
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    let products = [];
+
+    function renderProducts() {
+      const q = (document.getElementById("custSearch").value || "").trim().toLowerCase();
+      const cat = document.getElementById("custCategory").value;
+      const grid = document.getElementById("custProductsGrid");
+
+      const list = products.filter((p) => {
+        const matchQ = !q || p.name.toLowerCase().includes(q) || p.product_code.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+        const matchCat = cat === "All" || p.category === cat;
+        return matchQ && matchCat;
+      });
+
+      grid.innerHTML = list
+        .map((p) => {
+          const badgeCls = StyleLane.statusBadgeClass(p.stock_status);
+          const disabled = p.stock_quantity <= 0 ? "disabled style='opacity:0.5;'" : "";
+          return `
+            <article class="product-card">
+              <div class="product-media">
+                <img src="${StyleLane.escapeHtml(p.image_url)}" alt="${StyleLane.escapeHtml(p.name)}" />
+                <span class="product-code-tag">${StyleLane.escapeHtml(p.product_code)}</span>
+                <span class="stock-badge ${badgeCls}">${StyleLane.escapeHtml(p.stock_status)}</span>
+              </div>
+              <div class="product-body">
+                <div class="product-meta"><span>${StyleLane.escapeHtml(p.category)}</span></div>
+                <h3 class="product-title">${StyleLane.escapeHtml(p.name)}</h3>
+                <p class="product-desc">${StyleLane.escapeHtml(p.description)}</p>
+                <div class="product-footer">
+                  <div>
+                    <div class="product-price">$${Number(p.price).toFixed(2)}</div>
+                    <div class="product-stock-qty">${p.stock_quantity} available</div>
+                  </div>
+                  <button type="button" class="btn btn-primary btn-sm" ${disabled} onclick='addCustItem(${p.id})'>
+                    ${p.stock_quantity <= 0 ? "Sold Out" : "Add to Bag"}
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    window.addCustItem = function (id) {
+      const p = products.find((item) => item.id === id);
+      if (p) {
+        StyleLane.addToCart(p);
+        syncBagCount();
+      }
+    };
+
+    function syncBagCount() {
+      const count = StyleLane.getCart().reduce((a, b) => a + b.quantity, 0);
+      const el = document.getElementById("custBagCount");
+      if (el) el.textContent = String(count);
+    }
+
+    function progressPercent(status) {
+      if (status === "Preparing") return 25;
+      if (status === "Dispatched") return 55;
+      if (status === "In Transit") return 78;
+      if (status === "Delivered") return 100;
+      return 30;
+    }
+
+    window.refreshCustomerDashboard = async function () {
+      try {
+        const [pRes, oRes, sRes] = await Promise.all([
+          fetch("/api/products"),
+          fetch("/api/orders"),
+          fetch("/api/shipments"),
+        ]);
+        const pData = await pRes.json();
+        const oData = await oRes.json();
+        const sData = await sRes.json();
+
+        products = pData.products || [];
+        const orders = oData.orders || [];
+        const shipments = sData.shipments || [];
+
+        document.getElementById("custTotalStyles").textContent = String(products.length);
+        document.getElementById("custInStock").textContent = String(products.filter((p) => p.stock_quantity > 0).length);
+        document.getElementById("custOrderCount").textContent = String(orders.length);
+        document.getElementById("custShipmentCount").textContent = String(shipments.length);
+
+        renderProducts();
+
+        const ordersBody = document.getElementById("custOrdersBody");
+        ordersBody.innerHTML = orders.length
+          ? orders
+              .map(
+                (o) => `
+              <tr>
+                <td><strong>${StyleLane.escapeHtml(o.order_code)}</strong></td>
+                <td>${(o.items || []).map((i) => `${StyleLane.escapeHtml(i.product_name)} (&times;${i.quantity})`).join("<br/>")}</td>
+                <td><strong>$${Number(o.total_amount).toFixed(2)}</strong></td>
+                <td><span class="stock-badge ${StyleLane.statusBadgeClass(o.order_status)}">${StyleLane.escapeHtml(o.order_status)}</span></td>
+                <td><code>${StyleLane.escapeHtml(o.tracking_number || "Pending")}</code></td>
+                <td>${StyleLane.escapeHtml(o.created_at)}</td>
+              </tr>`
+              )
+              .join("")
+          : `<tr><td colspan="6" style="text-align:center;color:var(--ink-muted);">No orders placed yet.</td></tr>`;
+
+        const shipGrid = document.getElementById("custShipmentsGrid");
+        shipGrid.innerHTML = shipments.length
+          ? shipments
+              .map((s) => {
+                const pct = progressPercent(s.status);
+                return `
+                  <div class="kpi-card">
+                    <span>${StyleLane.escapeHtml(s.tracking_number)} &bull; ${StyleLane.escapeHtml(s.order_code || "")}</span>
+                    <strong style="font-size:1.35rem;">${StyleLane.escapeHtml(s.status)}</strong>
+                    <small>${StyleLane.escapeHtml(s.carrier)} &bull; ETA ${StyleLane.escapeHtml(s.estimated_delivery)}</small>
+                    <small>To: ${StyleLane.escapeHtml(s.destination_location)}</small>
+                    <div style="margin-top:10px;height:6px;background:var(--bg-beige);border-radius:999px;overflow:hidden;">
+                      <div style="width:${pct}%;height:100%;background:var(--pink-dusty);"></div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join("")
+          : `<p style="color:var(--ink-muted);">No active shipments yet.</p>`;
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      syncBagCount();
+      window.refreshCustomerDashboard();
+      document.getElementById("custSearch").addEventListener("input", renderProducts);
+      document.getElementById("custCategory").addEventListener("change", renderProducts);
+    });
+  })();
+</script>
+{% endblock %}

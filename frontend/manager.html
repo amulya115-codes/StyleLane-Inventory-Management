@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+
+{% block title %}Store Manager Dashboard – StyleLane{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  <aside class="dashboard-sidebar">
+    <div class="sidebar-profile">
+      <small>Store Manager</small>
+      <strong>{{ user.full_name }}</strong>
+      <span style="font-size:0.78rem;color:var(--ink-muted);">{{ user.email }}</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#sec-inv" class="sidebar-link active">Store Inventory</a>
+      <a href="#sec-restock" class="sidebar-link">Low-Stock &amp; Restock</a>
+      <a href="#sec-shipments" class="sidebar-link">Incoming &amp; Outgoing Shipments</a>
+      <a href="#sec-charts" class="sidebar-link">Analytics</a>
+      <a href="/api/reports/inventory.csv" class="sidebar-link">Download CSV Report</a>
+    </nav>
+    <div class="quote-banner soft-pink" style="margin:auto 0 0;padding:18px;">
+      <blockquote style="font-size:1.1rem;margin-bottom:4px;">"Create your own style. Let it be unique."</blockquote>
+      <cite>Store Operations</cite>
+    </div>
+  </aside>
+
+  <main class="dashboard-main">
+    <div class="dash-header">
+      <div>
+        <span class="eyebrow">Store Manager Portal</span>
+        <h1>Inventory Control &amp; Shipment Logistics</h1>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="openRestockModalBtn">+ Create Restock Request</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span>Total SKUs Managed</span>
+        <strong id="mgrTotalSkus">0</strong>
+        <small>Active store styles</small>
+      </div>
+      <div class="kpi-card">
+        <span>Low / Out-of-Stock Alerts</span>
+        <strong id="mgrLowStock" style="color:var(--status-out);">0</strong>
+        <small>Needs vendor restock</small>
+      </div>
+      <div class="kpi-card">
+        <span>Incoming Shipments</span>
+        <strong id="mgrIncoming">0</strong>
+        <small>From vendor ateliers</small>
+      </div>
+      <div class="kpi-card">
+        <span>Outgoing Shipments</span>
+        <strong id="mgrOutgoing">0</strong>
+        <small>To customer addresses</small>
+      </div>
+    </div>
+
+    <!-- Store Inventory with Inline Stock Updates -->
+    <section id="sec-inv" class="panel-card">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Real-Time Stock Editor</span>
+          <h2>Manage Store Inventory Quantities</h2>
+        </div>
+        <input type="text" id="mgrSearch" class="form-control" placeholder="Filter by product or SKU..." style="min-width:220px;" />
+      </div>
+      <div class="table-wrap">
+        <table class="luxury-table">
+          <thead>
+            <tr>
+              <th>Photo</th>
+              <th>SKU</th>
+              <th>Product</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Update Stock</th>
+              <th>Quick Action</th>
+            </tr>
+          </thead>
+          <tbody id="mgrInventoryBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Low-Stock Alerts & Restock Requests -->
+    <section id="sec-restock" class="charts-grid">
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>Low-Stock Notifications</h3>
+          <span class="eyebrow">SNS Alerts</span>
+        </div>
+        <div id="mgrAlertsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>Restock Requests</h3>
+          <span class="eyebrow">Vendor Pipeline</span>
+        </div>
+        <div class="table-wrap">
+          <table class="luxury-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="mgrRestocksBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Incoming & Outgoing Shipments -->
+    <section id="sec-shipments" class="panel-card">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Incoming &amp; Outgoing</span>
+          <h2>Shipment Monitor</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="luxury-table">
+          <thead>
+            <tr>
+              <th>Tracking #</th>
+              <th>Direction</th>
+              <th>Reference</th>
+              <th>Route</th>
+              <th>ETA</th>
+              <th>Status</th>
+              <th>Update</th>
+            </tr>
+          </thead>
+          <tbody id="mgrShipmentsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Charts -->
+    <section id="sec-charts" class="charts-grid">
+      <div class="panel-card">
+        <div class="panel-head"><h3>Stock Availability</h3></div>
+        <div class="chart-box"><canvas id="mgrStockChart"></canvas></div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-head"><h3>Shipment Status Breakdown</h3></div>
+        <div class="chart-box"><canvas id="mgrShipChart"></canvas></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Create Restock Modal -->
+<div class="modal-backdrop" id="restockModal">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h3 style="font-size:1.75rem;">Create Vendor Restock Request</h3>
+      <button type="button" class="btn btn-soft btn-sm" id="closeRestockModal">Close</button>
+    </div>
+    <form id="restockForm">
+      <div class="form-group">
+        <label for="restockProductId">Select Product</label>
+        <select id="restockProductId" class="form-control" required></select>
+      </div>
+      <div class="form-group">
+        <label for="restockQty">Requested Quantity</label>
+        <input type="number" id="restockQty" min="1" value="25" class="form-control" required />
+      </div>
+      <div class="form-group">
+        <label for="restockNotes">Notes for Vendor</label>
+        <textarea id="restockNotes" rows="2" class="form-control" placeholder="Urgent store replenishment"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Submit Restock Request</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    let products = [];
+    const charts = {};
+
+    async function loadManagerData() {
+      const [pRes, aRes, alRes, rRes, sRes] = await Promise.all([
+        fetch("/api/products"),
+        fetch("/api/analytics"),
+        fetch("/api/alerts"),
+        fetch("/api/restock-requests"),
+        fetch("/api/shipments"),
+      ]);
+      const pData = await pRes.json();
+      const aData = await aRes.json();
+      const alData = await alRes.json();
+      const rData = await rRes.json();
+      const sData = await sRes.json();
+
+      products = pData.products || [];
+      const shipments = sData.shipments || [];
+      const incoming = shipments.filter((s) => s.direction === "incoming");
+      const outgoing = shipments.filter((s) => s.direction === "outgoing");
+
+      document.getElementById("mgrTotalSkus").textContent = products.length;
+      document.getElementById("mgrLowStock").textContent = (aData.kpis?.low_stock_count || 0) + (aData.kpis?.out_of_stock_count || 0);
+      document.getElementById("mgrIncoming").textContent = incoming.length;
+      document.getElementById("mgrOutgoing").textContent = outgoing.length;
+
+      const select = document.getElementById("restockProductId");
+      select.innerHTML = products
+        .map((p) => `<option value="${p.id}">${StyleLane.escapeHtml(p.product_code)} - ${StyleLane.escapeHtml(p.name)} (Stock: ${p.stock_quantity})</option>`)
+        .join("");
+
+      renderInventoryTable();
+      renderAlerts(alData.alerts || []);
+      renderRestocks(rData.restock_requests || []);
+      renderShipments(shipments);
+      renderCharts(aData);
+    }
+
+    function renderInventoryTable() {
+      const q = (document.getElementById("mgrSearch").value || "").trim().toLowerCase();
+      const rows = products.filter((p) => !q || p.name.toLowerCase().includes(q) || p.product_code.toLowerCase().includes(q));
+      document.getElementById("mgrInventoryBody").innerHTML = rows
+        .map(
+          (p) => `
+          <tr>
+            <td><img class="table-thumb" src="${StyleLane.escapeHtml(p.image_url)}" alt="${StyleLane.escapeHtml(p.name)}" /></td>
+            <td><code>${StyleLane.escapeHtml(p.product_code)}</code></td>
+            <td><strong>${StyleLane.escapeHtml(p.name)}</strong></td>
+            <td>${StyleLane.escapeHtml(p.category)}</td>
+            <td><span class="stock-badge ${StyleLane.statusBadgeClass(p.stock_status)}">${StyleLane.escapeHtml(p.stock_status)}</span></td>
+            <td>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="number" min="0" id="stock-inp-${p.id}" value="${p.stock_quantity}" class="form-control" style="width:82px;padding:6px 8px;" />
+                <button type="button" class="btn btn-primary btn-sm" onclick="saveMgrStock(${p.id})">Save</button>
+              </div>
+            </td>
+            <td>
+              <button type="button" class="btn btn-soft btn-sm" onclick="prefillRestock(${p.id})">Restock</button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function renderAlerts(alerts) {
+      document.getElementById("mgrAlertsList").innerHTML = alerts.length
+        ? alerts
+            .slice(0, 6)
+            .map(
+              (a) => `
+              <div style="padding:10px 12px;border:1px solid var(--border-sand);border-radius:10px;background:${a.is_resolved ? "var(--bg-cream)" : "var(--status-low-bg)"};display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div style="font-size:0.84rem;">
+                  <strong>${StyleLane.escapeHtml(a.product_name)}</strong>: ${StyleLane.escapeHtml(a.message)}
+                </div>
+                <button type="button" class="btn btn-soft btn-sm" onclick="prefillRestock(${a.product_id})">Restock</button>
+              </div>
+            `
+            )
+            .join("")
+        : `<p style="color:var(--ink-muted);">No open stock alerts.</p>`;
+    }
+
+    function renderRestocks(restocks) {
+      document.getElementById("mgrRestocksBody").innerHTML = restocks
+        .map(
+          (r) => `
+          <tr>
+            <td><code>${StyleLane.escapeHtml(r.request_code)}</code></td>
+            <td>${StyleLane.escapeHtml(r.product_name)}</td>
+            <td>${r.requested_quantity}</td>
+            <td><span class="stock-badge ${StyleLane.statusBadgeClass(r.status)}">${StyleLane.escapeHtml(r.status)}</span></td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function renderShipments(shipments) {
+      document.getElementById("mgrShipmentsBody").innerHTML = shipments
+        .map(
+          (s) => `
+          <tr>
+            <td><code>${StyleLane.escapeHtml(s.tracking_number)}</code></td>
+            <td><span class="stock-badge ${s.direction === "incoming" ? "badge-low" : "badge-in"}">${StyleLane.escapeHtml(s.direction)}</span></td>
+            <td>${StyleLane.escapeHtml(s.order_code || s.request_code || "-")}</td>
+            <td>${StyleLane.escapeHtml(s.origin_location)} &rarr; ${StyleLane.escapeHtml(s.destination_location)}</td>
+            <td>${StyleLane.escapeHtml(s.estimated_delivery)}</td>
+            <td>
+              <select id="ship-status-${s.id}" class="form-control" style="padding:5px 8px;">
+                <option value="Preparing" ${s.status === "Preparing" ? "selected" : ""}>Preparing</option>
+                <option value="Dispatched" ${s.status === "Dispatched" ? "selected" : ""}>Dispatched</option>
+                <option value="In Transit" ${s.status === "In Transit" ? "selected" : ""}>In Transit</option>
+                <option value="Delivered" ${s.status === "Delivered" ? "selected" : ""}>Delivered</option>
+              </select>
+            </td>
+            <td><button type="button" class="btn btn-primary btn-sm" onclick="saveShipStatus(${s.id})">Update</button></td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function renderCharts(aData) {
+      if (typeof Chart === "undefined") return;
+      if (charts.stock) charts.stock.destroy();
+      charts.stock = new Chart(document.getElementById("mgrStockChart"), {
+        type: "doughnut",
+        data: {
+          labels: aData.stock_availability.map((s) => s.status),
+          datasets: [{ data: aData.stock_availability.map((s) => s.count), backgroundColor: ["#216e4e", "#c9838a", "#a61b1b"] }],
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: "64%" },
+      });
+
+      if (charts.ship) charts.ship.destroy();
+      charts.ship = new Chart(document.getElementById("mgrShipChart"), {
+        type: "bar",
+        data: {
+          labels: aData.shipment_status.map((s) => s.status),
+          datasets: [{ label: "Shipments", data: aData.shipment_status.map((s) => s.count), backgroundColor: "#141210", borderRadius: 8 }],
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      });
+    }
+
+    window.saveMgrStock = async function (productId) {
+      const val = Number(document.getElementById(`stock-inp-${productId}`).value);
+      const res = await fetch(`/api/products/${productId}/stock`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stock_quantity: val }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        StyleLane.toast(data.error || "Failed to update stock.");
+        return;
+      }
+      StyleLane.toast(`Updated stock for ${data.product.name} to ${data.product.stock_quantity} (${data.product.stock_status}).`);
+      if (data.alert?.triggered) StyleLane.toast(`SNS Alert emitted: ${data.alert.message}`);
+      loadManagerData();
+    };
+
+    window.saveShipStatus = async function (shipmentId) {
+      const status = document.getElementById(`ship-status-${shipmentId}`).value;
+      const res = await fetch(`/api/shipments/${shipmentId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        StyleLane.toast(data.error || "Update failed.");
+        return;
+      }
+      StyleLane.toast(`Shipment ${data.shipment.tracking_number} updated to ${status}.`);
+      loadManagerData();
+    };
+
+    window.prefillRestock = function (productId) {
+      document.getElementById("restockProductId").value = String(productId);
+      document.getElementById("restockModal").classList.add("open");
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadManagerData();
+      document.getElementById("mgrSearch").addEventListener("input", renderInventoryTable);
+      document.getElementById("openRestockModalBtn").addEventListener("click", () => {
+        document.getElementById("restockModal").classList.add("open");
+      });
+      document.getElementById("closeRestockModal").addEventListener("click", () => {
+        document.getElementById("restockModal").classList.remove("open");
+      });
+      document.getElementById("restockForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const res = await fetch("/api/restock-requests", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            product_id: Number(document.getElementById("restockProductId").value),
+            requested_quantity: Number(document.getElementById("restockQty").value),
+            notes: document.getElementById("restockNotes").value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          StyleLane.toast(data.error || "Failed to create restock request.");
+          return;
+        }
+        document.getElementById("restockModal").classList.remove("open");
+        StyleLane.toast(`Restock ${data.restock_request.request_code} created (Tracking: ${data.tracking_number}).`);
+        loadManagerData();
+      });
+    });
+  })();
+</script>
+{% endblock %}

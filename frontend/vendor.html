@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block title %}Vendor Dashboard – StyleLane{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  <aside class="dashboard-sidebar">
+    <div class="sidebar-profile">
+      <small>Vendor Partner</small>
+      <strong>{{ user.full_name }}</strong>
+      <span style="font-size:0.78rem;color:var(--ink-muted);">{{ user.email }}</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#sec-po" class="sidebar-link active">Purchase Orders &amp; Restocks</a>
+      <a href="#sec-assigned" class="sidebar-link">Assigned Products</a>
+      <a href="#sec-delivery" class="sidebar-link">Delivery Progress</a>
+      <a href="/" class="sidebar-link">Storefront</a>
+    </nav>
+    <div class="quote-banner" style="margin:auto 0 0;padding:18px;">
+      <blockquote style="font-size:1.1rem;margin-bottom:4px;">"Life is a party, dress like it."</blockquote>
+      <cite>Atelier Supply Chain</cite>
+    </div>
+  </aside>
+
+  <main class="dashboard-main">
+    <div class="dash-header">
+      <div>
+        <span class="eyebrow">Vendor Fulfillment Portal</span>
+        <h1>Supply Quantities, Purchase Orders &amp; Dispatch</h1>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span>Assigned Products</span>
+        <strong id="vndProductsCount">0</strong>
+        <small>Active SKU contracts</small>
+      </div>
+      <div class="kpi-card">
+        <span>Purchase Orders</span>
+        <strong id="vndPoCount">0</strong>
+        <small>Restock requests received</small>
+      </div>
+      <div class="kpi-card">
+        <span>Total Units Supplied</span>
+        <strong id="vndSuppliedUnits">0</strong>
+        <small>Confirmed fulfillment</small>
+      </div>
+      <div class="kpi-card">
+        <span>Active Deliveries</span>
+        <strong id="vndShipCount">0</strong>
+        <small>Incoming warehouse transit</small>
+      </div>
+    </div>
+
+    <!-- Purchase Orders & Restock Requests -->
+    <section id="sec-po" class="panel-card">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Fulfillment Workflow</span>
+          <h2>Purchase Orders &amp; Restock Requests</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="luxury-table">
+          <thead>
+            <tr>
+              <th>PO Code</th>
+              <th>Product</th>
+              <th>Requested Qty</th>
+              <th>Supplied Qty</th>
+              <th>Status</th>
+              <th>Notes</th>
+              <th>Save Update</th>
+            </tr>
+          </thead>
+          <tbody id="vndRestocksBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Delivery Progress & Chart -->
+    <section id="sec-delivery" class="charts-grid">
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>Incoming Delivery Progress</h3>
+          <span class="eyebrow">Tracking</span>
+        </div>
+        <div id="vndShipmentsList" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>Fulfillment Status Mix</h3>
+          <span class="eyebrow">Chart.js</span>
+        </div>
+        <div class="chart-box"><canvas id="vndChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Assigned Products -->
+    <section id="sec-assigned" class="panel-card">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Catalog Partnership</span>
+          <h2>Assigned Fashion Products</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="luxury-table">
+          <thead>
+            <tr>
+              <th>Photo</th>
+              <th>SKU</th>
+              <th>Product Name</th>
+              <th>Category</th>
+              <th>Unit Price</th>
+              <th>Store Stock</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="vndProductsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    let vndChart = null;
+
+    async function loadVendorData() {
+      const [pRes, rRes, sRes] = await Promise.all([
+        fetch("/api/products?mine=true"),
+        fetch("/api/restock-requests"),
+        fetch("/api/shipments"),
+      ]);
+      const pData = await pRes.json();
+      const rData = await rRes.json();
+      const sData = await sRes.json();
+
+      const products = pData.products || [];
+      const restocks = rData.restock_requests || [];
+      const shipments = sData.shipments || [];
+
+      document.getElementById("vndProductsCount").textContent = products.length;
+      document.getElementById("vndPoCount").textContent = restocks.length;
+      document.getElementById("vndSuppliedUnits").textContent = restocks.reduce((acc, r) => acc + Number(r.supplied_quantity || 0), 0);
+      document.getElementById("vndShipCount").textContent = shipments.length;
+
+      document.getElementById("vndRestocksBody").innerHTML = restocks.length
+        ? restocks
+            .map(
+              (r) => `
+            <tr>
+              <td><code>${StyleLane.escapeHtml(r.request_code)}</code></td>
+              <td><strong>${StyleLane.escapeHtml(r.product_name)}</strong><br/><small style="color:var(--ink-muted);">Store stock: ${r.current_stock}</small></td>
+              <td>${r.requested_quantity}</td>
+              <td><input type="number" min="0" id="sup-${r.id}" value="${r.supplied_quantity || r.requested_quantity}" class="form-control" style="width:82px;padding:6px 8px;" /></td>
+              <td>
+                <select id="rstat-${r.id}" class="form-control" style="padding:6px 8px;">
+                  <option value="Requested" ${r.status === "Requested" ? "selected" : ""}>Requested</option>
+                  <option value="Approved" ${r.status === "Approved" ? "selected" : ""}>Approved</option>
+                  <option value="Dispatched" ${r.status === "Dispatched" ? "selected" : ""}>Dispatched</option>
+                  <option value="In Transit" ${r.status === "In Transit" ? "selected" : ""}>In Transit</option>
+                  <option value="Delivered" ${r.status === "Delivered" ? "selected" : ""}>Delivered (Auto-Restock)</option>
+                </select>
+              </td>
+              <td style="font-size:0.8rem;color:var(--ink-muted);">${StyleLane.escapeHtml(r.notes || "")}</td>
+              <td><button type="button" class="btn btn-primary btn-sm" onclick="updateVendorPO(${r.id})">Update</button></td>
+            </tr>
+          `
+            )
+            .join("")
+        : `<tr><td colspan="7" style="text-align:center;color:var(--ink-muted);">No restock orders assigned.</td></tr>`;
+
+      document.getElementById("vndShipmentsList").innerHTML = shipments.length
+        ? shipments
+            .map(
+              (s) => `
+            <div style="padding:12px 14px;border:1px solid var(--border-sand);border-radius:10px;background:var(--bg-beige-soft);display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <div>
+                <strong>${StyleLane.escapeHtml(s.tracking_number)}</strong> &bull; ${StyleLane.escapeHtml(s.product_name || s.request_code || "")}
+                <div style="font-size:0.8rem;color:var(--ink-muted);">${StyleLane.escapeHtml(s.origin_location)} &rarr; ${StyleLane.escapeHtml(s.destination_location)} (ETA ${StyleLane.escapeHtml(s.estimated_delivery)})</div>
+              </div>
+              <span class="stock-badge ${StyleLane.statusBadgeClass(s.status)}">${StyleLane.escapeHtml(s.status)}</span>
+            </div>
+          `
+            )
+            .join("")
+        : `<p style="color:var(--ink-muted);">No incoming shipments scheduled.</p>`;
+
+      document.getElementById("vndProductsBody").innerHTML = products
+        .map(
+          (p) => `
+          <tr>
+            <td><img class="table-thumb" src="${StyleLane.escapeHtml(p.image_url)}" alt="${StyleLane.escapeHtml(p.name)}" /></td>
+            <td><code>${StyleLane.escapeHtml(p.product_code)}</code></td>
+            <td><strong>${StyleLane.escapeHtml(p.name)}</strong></td>
+            <td>${StyleLane.escapeHtml(p.category)}</td>
+            <td>$${Number(p.price).toFixed(2)}</td>
+            <td><strong>${p.stock_quantity}</strong></td>
+            <td><span class="stock-badge ${StyleLane.statusBadgeClass(p.stock_status)}">${StyleLane.escapeHtml(p.stock_status)}</span></td>
+          </tr>
+        `
+        )
+        .join("");
+
+      if (typeof Chart !== "undefined") {
+        const counts = {};
+        restocks.forEach((r) => {
+          counts[r.status] = (counts[r.status] || 0) + 1;
+        });
+        if (vndChart) vndChart.destroy();
+        vndChart = new Chart(document.getElementById("vndChart"), {
+          type: "doughnut",
+          data: {
+            labels: Object.keys(counts),
+            datasets: [{ data: Object.values(counts), backgroundColor: ["#c9838a", "#b89768", "#141210", "#216e4e", "#e8b4b8"] }],
+          },
+          options: { responsive: true, maintainAspectRatio: false, cutout: "62%" },
+        });
+      }
+    }
+
+    window.updateVendorPO = async function (reqId) {
+      const supplied_quantity = Number(document.getElementById(`sup-${reqId}`).value);
+      const status = document.getElementById(`rstat-${reqId}`).value;
+      const res = await fetch(`/api/restock-requests/${reqId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ supplied_quantity, status }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        StyleLane.toast(data.error || "Could not update purchase order.");
+        return;
+      }
+      StyleLane.toast(`Updated ${data.restock_request.request_code} to ${status}.`);
+      loadVendorData();
+    };
+
+    document.addEventListener("DOMContentLoaded", loadVendorData);
+  })();
+</script>
+{% endblock %}

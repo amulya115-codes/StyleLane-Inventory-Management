@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In – StyleLane Fashion Inventory Cloud{% endblock %}
+
+{% block content %}
+<section class="auth-split">
+  <div class="auth-editorial">
+    <span class="eyebrow" style="color:var(--pink-blush);">Amazon Cognito + Local Fallback Auth</span>
+    <h1 style="font-size:clamp(2.2rem,3.8vw,3.3rem);line-height:1.1;">
+      Enter Your StyleLane Atelier Portal
+    </h1>
+    <p style="font-family:var(--font-serif);font-style:italic;font-size:1.5rem;color:var(--pink-blush);margin:0;">
+      "Fashion is the armor to survive everyday life."
+    </p>
+    <p style="color:#d4c7ba;max-width:460px;">
+      Role-based access control ensures Customers, Administrators, Store Managers, and Vendors each receive dedicated workspace privileges and protected API routes.
+    </p>
+    <div class="cloud-chip-group">
+      <span class="cloud-chip" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.2);color:#fff;">
+        PBKDF2 / Scrypt Password Hashing
+      </span>
+      <span class="cloud-chip" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.2);color:#fff;">
+        HTTPOnly Protected Sessions
+      </span>
+    </div>
+  </div>
+
+  <div class="auth-form-pane">
+    <div class="auth-card">
+      <span class="eyebrow">Role-Based Sign In</span>
+      <h2 style="font-size:2rem;margin:6px 0 18px;">Welcome Back</h2>
+
+      {% if error %}
+        <div style="background:var(--status-out-bg);color:var(--status-out);padding:11px 14px;border-radius:10px;font-size:0.86rem;margin-bottom:16px;">
+          {{ error }}
+        </div>
+      {% endif %}
+
+      <form method="POST" action="/login{% if request.args.get('next') %}?next={{ request.args.get('next') }}{% endif %}" id="loginForm">
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="email" class="form-control" placeholder="name@stylelane.com" required />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">
+          Sign In to Dashboard
+        </button>
+      </form>
+
+      <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--border-sand);">
+        <span class="eyebrow" style="margin-bottom:8px;">One-Click Demo Accounts (Live Presentation)</span>
+        <div class="demo-accounts-grid">
+          <button type="button" class="demo-btn" onclick="fillDemo('customer@stylelane.com','Customer@123')">
+            <strong>Customer</strong>
+            <small>customer@stylelane.com</small>
+          </button>
+          <button type="button" class="demo-btn" onclick="fillDemo('admin@stylelane.com','Admin@123')">
+            <strong>Administrator</strong>
+            <small>admin@stylelane.com</small>
+          </button>
+          <button type="button" class="demo-btn" onclick="fillDemo('manager@stylelane.com','Manager@123')">
+            <strong>Store Manager</strong>
+            <small>manager@stylelane.com</small>
+          </button>
+          <button type="button" class="demo-btn" onclick="fillDemo('vendor@stylelane.com','Vendor@123')">
+            <strong>Vendor Partner</strong>
+            <small>vendor@stylelane.com</small>
+          </button>
+        </div>
+      </div>
+
+      <p style="text-align:center;font-size:0.86rem;color:var(--ink-muted);margin:18px 0 0;">
+        New to StyleLane? <a href="/register" style="color:var(--pink-dusty);font-weight:700;">Create an account</a>
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function fillDemo(email, password) {
+    document.getElementById("email").value = email;
+    document.getElementById("password").value = password;
+    document.getElementById("loginForm").submit();
+  }
+</script>
+{% endblock %}

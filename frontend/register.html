@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Register – StyleLane Fashion Inventory Cloud{% endblock %}
+
+{% block content %}
+<section class="auth-split">
+  <div class="auth-editorial">
+    <span class="eyebrow" style="color:var(--pink-blush);">Join StyleLane Cloud</span>
+    <h1 style="font-size:clamp(2.2rem,3.8vw,3.3rem);line-height:1.1;">
+      Curated Fashion &amp; Supply Chain Excellence
+    </h1>
+    <p style="font-family:var(--font-serif);font-style:italic;font-size:1.5rem;color:var(--pink-blush);margin:0;">
+      "Elegance is the only beauty that never fades."
+    </p>
+    <p style="color:#d4c7ba;max-width:460px;">
+      Register as a StyleLane Customer to shop our 15-piece luxury collection and track shipments, or join as a Vendor Partner to manage supply fulfillment.
+    </p>
+  </div>
+
+  <div class="auth-form-pane">
+    <div class="auth-card">
+      <span class="eyebrow">Create Account</span>
+      <h2 style="font-size:2rem;margin:6px 0 18px;">Register with StyleLane</h2>
+
+      {% if error %}
+        <div style="background:var(--status-out-bg);color:var(--status-out);padding:11px 14px;border-radius:10px;font-size:0.86rem;margin-bottom:16px;">
+          {{ error }}
+        </div>
+      {% endif %}
+
+      <form method="POST" action="/register">
+        <div class="form-group">
+          <label for="full_name">Full Name</label>
+          <input type="text" id="full_name" name="full_name" class="form-control" placeholder="e.g. Camille Laurent" required />
+        </div>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="email" class="form-control" placeholder="camille@example.com" required />
+        </div>
+        <div class="form-group">
+          <label for="role">Account Type</label>
+          <select id="role" name="role" class="form-control">
+            <option value="customer">Customer (Browse, Shop &amp; Track Orders)</option>
+            <option value="vendor">Vendor Partner (Supply &amp; Purchase Orders)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="password">Password (minimum 6 characters)</label>
+          <input type="password" id="password" name="password" class="form-control" minlength="6" placeholder="Create a strong password" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">
+          Create Account
+        </button>
+      </form>
+
+      <p style="text-align:center;font-size:0.86rem;color:var(--ink-muted);margin:18px 0 0;">
+        Already registered? <a href="/login" style="color:var(--pink-dusty);font-weight:700;">Sign in here</a>
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

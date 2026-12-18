@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Access Notice – StyleLane{% endblock %}
+
+{% block content %}
+<section class="section-pad">
+  <div class="container" style="max-width:640px;">
+    <div class="panel-card" style="text-align:center;padding:48px 32px;">
+      {% if not_found %}
+        <span class="eyebrow">404 &bull; Page Not Found</span>
+        <h1 style="font-size:2.5rem;margin:10px 0 12px;">We couldn't find that atelier page.</h1>
+        <p style="color:var(--ink-muted);margin-bottom:24px;">
+          The requested path does not exist. Return to the main collection or your role dashboard.
+        </p>
+      {% else %}
+        <span class="eyebrow">403 &bull; Role-Based Access Control</span>
+        <h1 style="font-size:2.5rem;margin:10px 0 12px;">Restricted Dashboard Access</h1>
+        <p style="color:var(--ink-muted);margin-bottom:24px;">
+          You are currently signed in as <strong>{{ user.role|capitalize }}</strong> ({{ user.email }}).
+          For security compliance, each role can only access its permitted StyleLane dashboard.
+        </p>
+      {% endif %}
+      <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+        <a href="{{ allowed_dashboard }}" class="btn btn-primary">Go to My Dashboard</a>
+        <a href="/" class="btn btn-outline">Return Home</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

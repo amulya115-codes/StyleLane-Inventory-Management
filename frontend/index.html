@@ -1,0 +1,422 @@
+{% extends "base.html" %}
+
+{% block title %}StyleLane – Where Fashion Meets Innovation{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- 1. 3D Luxury Fashion Hero Section -->
+<section class="hero-section">
+  <canvas id="hero-3d-canvas" aria-hidden="true"></canvas>
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <div class="hero-badge">
+        <span class="dot-live"></span>
+        Cloud-Native Luxury Retail &amp; Inventory Atelier
+      </div>
+      <h1 class="hero-title">
+        StyleLane &ndash; <span>Where Fashion Meets Innovation</span>
+      </h1>
+      <div class="hero-quote-box">
+        <p>"Style is a way to say who you are without having to speak."</p>
+      </div>
+      <p class="hero-subtext">
+        Experience real-time luxury fashion merchandising powered by an interactive 3D showcase,
+        automated stock intelligence, role-based operational dashboards, and AWS cloud readiness.
+      </p>
+      <div class="hero-cta-row">
+        <a href="#collection" class="btn btn-primary">Shop Collection</a>
+        {% if user %}
+          <a href="/{{ user.role }}" class="btn btn-pink">Open {{ user.role|capitalize }} Dashboard</a>
+        {% else %}
+          <a href="/login" class="btn btn-outline">Access Role Dashboards</a>
+        {% endif %}
+      </div>
+      <div class="hero-metrics">
+        <div class="hero-metric-card">
+          <strong>15+</strong>
+          <span>Curated Styles</span>
+        </div>
+        <div class="hero-metric-card">
+          <strong>4 Roles</strong>
+          <span>RBAC Dashboards</span>
+        </div>
+        <div class="hero-metric-card">
+          <strong>AWS</strong>
+          <span>RDS &bull; Redis &bull; SNS</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-visual-wrap">
+      <div class="hero-arch-frame">
+        <img src="{{ url_for('static', filename='images/hero-3d-fashion.jpg') }}" alt="StyleLane 3D Haute Couture Editorial Visual" />
+      </div>
+      <div class="floating-pill-card floating-pill-top">
+        <small>Real-Time Cloud Sync</small>
+        <strong>ElastiCache &bull; Low-Latency</strong>
+      </div>
+      <div class="floating-pill-card floating-pill-bottom">
+        <small>3D Atelier Edition</small>
+        <strong>SS26 Couture &amp; Heritage</strong>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Cloud Strip -->
+<section class="cloud-strip">
+  <div class="container cloud-strip-inner">
+    <div style="font-size:0.8rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-muted);">
+      AWS Cloud Architecture Stack
+    </div>
+    <div class="cloud-chip-group">
+      <span class="cloud-chip"><span class="dot-live"></span>Amazon EC2 Compute</span>
+      <span class="cloud-chip"><span class="dot-live"></span>Amazon RDS MySQL</span>
+      <span class="cloud-chip"><span class="dot-live"></span>ElastiCache Redis</span>
+      <span class="cloud-chip"><span class="dot-live"></span>Amazon SNS Alerts</span>
+      <span class="cloud-chip"><span class="dot-live"></span>API Gateway</span>
+      <span class="cloud-chip"><span class="dot-live"></span>Amazon Cognito Auth</span>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Fashion Collection & Quote Banners -->
+<section id="collection" class="section-pad">
+  <div class="container">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:26px;">
+      <div>
+        <span class="eyebrow">Zara US Dataset-Inspired Curated Demo Catalog</span>
+        <h2 style="font-size:clamp(2rem,3.4vw,2.85rem);margin-top:6px;">The 15-Piece Fashion Collection</h2>
+      </div>
+      <p style="max-width:420px;font-size:0.84rem;color:var(--ink-muted);margin:0;">
+        Sample Zara US dataset-inspired inventory for academic demonstration only (not official live Zara inventory). Every garment features live stock status &amp; SKU tracking.
+      </p>
+    </div>
+
+    <!-- Search & Filter Toolbar -->
+    <div class="toolbar-card">
+      <div class="search-box">
+        <span>&#128269;</span>
+        <input type="text" id="homeSearchInput" placeholder="Search dresses, sarees, coats, or SKU (e.g. SL-1006)..." />
+      </div>
+      <div class="filter-pills" id="homeCategoryPills">
+        <button type="button" class="filter-pill active" data-category="All">All Styles</button>
+        {% for cat in categories %}
+          <button type="button" class="filter-pill" data-category="{{ cat }}">{{ cat }}</button>
+        {% endfor %}
+      </div>
+      <select id="homeStockFilter" class="form-control" style="min-width:160px;">
+        <option value="All">All Stock Status</option>
+        <option value="In Stock">In Stock</option>
+        <option value="Low Stock">Low Stock</option>
+        <option value="Out of Stock">Out of Stock</option>
+      </select>
+    </div>
+
+    <!-- First Collection Showcase Grid -->
+    <div id="homeCollectionContainer">
+      <!-- Populated cleanly via JS so search/filter & live cart updates stay synchronized -->
+    </div>
+  </div>
+</section>
+
+<!-- 3. Editorial Quote Banner + Live Analytics Preview -->
+<section id="analytics-preview" class="section-pad" style="background:var(--bg-white);border-top:1px solid var(--border-sand);border-bottom:1px solid var(--border-sand);">
+  <div class="container">
+    <div class="quote-banner soft-pink" style="margin-top:0;">
+      <blockquote>"Create your own style. Let it be unique."</blockquote>
+      <cite>StyleLane Atelier &bull; Live Inventory Intelligence</cite>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:26px;">
+      <div>
+        <span class="eyebrow">Real-Time Cloud Analytics</span>
+        <h2 style="font-size:2.2rem;margin-top:4px;">Catalog Health &amp; Category Mix</h2>
+      </div>
+      <a href="/login" class="btn btn-primary btn-sm">Sign In for Full Role Analytics</a>
+    </div>
+
+    <div class="charts-grid">
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>Products by Category</h3>
+          <span class="eyebrow">Live DB</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="homeCategoryChart"></canvas>
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>Stock Availability Status</h3>
+          <span class="eyebrow">Automated Alerts</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="homeStockChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Four Role Portals Showcase -->
+    <div style="margin-top:36px;">
+      <span class="eyebrow">Role-Based Access Control</span>
+      <h2 style="font-size:2.1rem;margin:6px 0 20px;">Four Dedicated Operational Dashboards</h2>
+      <div class="kpi-grid">
+        <a href="/customer" class="kpi-card" style="transition:var(--transition);">
+          <span>Customer Portal</span>
+          <strong style="font-size:1.45rem;">Shop &amp; Track</strong>
+          <small>Browse dresses, manage shopping bag, place orders &amp; track shipments.</small>
+        </a>
+        <a href="/admin" class="kpi-card" style="transition:var(--transition);">
+          <span>Administrator Portal</span>
+          <strong style="font-size:1.45rem;">Full Control</strong>
+          <small>CRUD products, manage user roles, view revenue charts &amp; AWS telemetry.</small>
+        </a>
+        <a href="/manager" class="kpi-card" style="transition:var(--transition);">
+          <span>Store Manager Portal</span>
+          <strong style="font-size:1.45rem;">Stock &amp; Logistics</strong>
+          <small>Adjust quantities, monitor shipments, resolve low-stock alerts &amp; restock.</small>
+        </a>
+        <a href="/vendor" class="kpi-card" style="transition:var(--transition);">
+          <span>Vendor Portal</span>
+          <strong style="font-size:1.45rem;">Supply Fulfillment</strong>
+          <small>Review purchase orders, dispatch restock shipments &amp; update deliveries.</small>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Quick Product View Modal -->
+<div class="modal-backdrop" id="productDetailModal">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <span class="eyebrow" id="modalProductCode">SL-1001</span>
+      <button type="button" class="btn btn-soft btn-sm" id="closeProductModal">Close</button>
+    </div>
+    <div style="display:grid;grid-template-columns:220px 1fr;gap:22px;align-items:start;">
+      <img id="modalProductImage" src="" alt="" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:1px solid var(--border-sand);" />
+      <div>
+        <span id="modalProductCategory" style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--pink-dusty);font-weight:700;"></span>
+        <h3 id="modalProductName" style="font-size:2rem;margin:6px 0 10px;"></h3>
+        <p id="modalProductDesc" style="color:var(--ink-muted);font-size:0.92rem;margin-bottom:16px;"></p>
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+          <strong id="modalProductPrice" style="font-size:1.5rem;"></strong>
+          <span id="modalProductBadge" class="stock-badge"></span>
+        </div>
+        <p id="modalProductStockText" style="font-size:0.84rem;color:var(--ink-charcoal);margin-bottom:18px;"></p>
+        <button type="button" class="btn btn-primary" id="modalAddToBagBtn">Add to Shopping Bag</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/hero3d.js') }}"></script>
+<script>
+  (function () {
+    const INITIAL_PRODUCTS = {{ products | tojson }};
+    let allProducts = INITIAL_PRODUCTS;
+    let selectedCategory = "All";
+    let homeCatChart = null;
+    let homeStockChart = null;
+
+    const QUOTES = [
+      { text: "Fashion is the armor to survive everyday life.", cite: "Bill Cunningham &bull; StyleLane Atelier", cls: "" },
+      { text: "Elegance is the only beauty that never fades.", cite: "Audrey Hepburn &bull; Heritage Collection", cls: "soft-pink" },
+      { text: "Dress like you are already famous.", cite: "StyleLane Evening &amp; Bridal Edit", cls: "" },
+    ];
+
+    function renderProductCard(p) {
+      const badgeCls = StyleLane.statusBadgeClass(p.stock_status);
+      const disabled = p.stock_quantity <= 0 ? "disabled style='opacity:0.5;cursor:not-allowed;'" : "";
+      const btnText = p.stock_quantity <= 0 ? "Sold Out" : "Add to Bag";
+      return `
+        <article class="product-card">
+          <div class="product-media" style="cursor:pointer;" onclick="openProductModal(${p.id})">
+            <img src="${StyleLane.escapeHtml(p.image_url)}" alt="${StyleLane.escapeHtml(p.name)}" loading="lazy" />
+            <span class="product-code-tag">${StyleLane.escapeHtml(p.product_code)}</span>
+            <span class="stock-badge ${badgeCls}">${StyleLane.escapeHtml(p.stock_status)}</span>
+          </div>
+          <div class="product-body">
+            <div class="product-meta">
+              <span>${StyleLane.escapeHtml(p.category)}</span>
+              <span>${StyleLane.escapeHtml(p.season_tag || 'Atelier')}</span>
+            </div>
+            <h3 class="product-title">${StyleLane.escapeHtml(p.name)}</h3>
+            <p class="product-desc">${StyleLane.escapeHtml(p.description)}</p>
+            <div class="product-footer">
+              <div>
+                <div class="product-price">$${Number(p.price).toFixed(2)}</div>
+                <div class="product-stock-qty">${p.stock_quantity} units available</div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" ${disabled} onclick='addProductById(${p.id})'>
+                ${btnText}
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderCatalog() {
+      const q = (document.getElementById("homeSearchInput")?.value || "").trim().toLowerCase();
+      const stockFilter = document.getElementById("homeStockFilter")?.value || "All";
+      const container = document.getElementById("homeCollectionContainer");
+      if (!container) return;
+
+      const filtered = allProducts.filter((p) => {
+        const matchQ =
+          !q ||
+          p.name.toLowerCase().includes(q) ||
+          p.product_code.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q);
+        const matchCat = selectedCategory === "All" || p.category === selectedCategory;
+        const matchStock = stockFilter === "All" || p.stock_status === stockFilter;
+        return matchQ && matchCat && matchStock;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="panel-card" style="text-align:center;padding:42px;"><h3>No matching styles found</h3><p style="color:var(--ink-muted);">Try clearing your search or selecting All Styles.</p></div>`;
+        return;
+      }
+
+      // When viewing All without search query, intersperse fashion quote banners between groups of 5 products
+      if (!q && selectedCategory === "All" && stockFilter === "All" && filtered.length >= 10) {
+        const chunks = [filtered.slice(0, 5), filtered.slice(5, 10), filtered.slice(10)];
+        container.innerHTML = chunks
+          .map((chunk, idx) => {
+            const gridHtml = `<div class="product-grid">${chunk.map(renderProductCard).join("")}</div>`;
+            const quote = QUOTES[idx];
+            const bannerHtml = quote
+              ? `<div class="quote-banner ${quote.cls}"><blockquote>"${quote.text}"</blockquote><cite>${quote.cite}</cite></div>`
+              : "";
+            return gridHtml + bannerHtml;
+          })
+          .join("");
+      } else {
+        container.innerHTML = `<div class="product-grid">${filtered.map(renderProductCard).join("")}</div>`;
+      }
+    }
+
+    window.addProductById = function (id) {
+      const p = allProducts.find((item) => item.id === id);
+      if (p) StyleLane.addToCart(p);
+    };
+
+    window.openProductModal = function (id) {
+      const p = allProducts.find((item) => item.id === id);
+      if (!p) return;
+      document.getElementById("modalProductCode").textContent = `${p.product_code} • ${p.section}`;
+      document.getElementById("modalProductImage").src = p.image_url;
+      document.getElementById("modalProductImage").alt = p.name;
+      document.getElementById("modalProductCategory").textContent = p.category;
+      document.getElementById("modalProductName").textContent = p.name;
+      document.getElementById("modalProductDesc").textContent = p.description;
+      document.getElementById("modalProductPrice").textContent = `$${Number(p.price).toFixed(2)}`;
+      const badge = document.getElementById("modalProductBadge");
+      badge.textContent = p.stock_status;
+      badge.className = `stock-badge ${StyleLane.statusBadgeClass(p.stock_status)}`;
+      document.getElementById("modalProductStockText").textContent = `Available Stock: ${p.stock_quantity} units (Reorder threshold: ${p.reorder_level})`;
+
+      const addBtn = document.getElementById("modalAddToBagBtn");
+      addBtn.disabled = p.stock_quantity <= 0;
+      addBtn.textContent = p.stock_quantity <= 0 ? "Out of Stock" : "Add to Shopping Bag";
+      addBtn.onclick = () => {
+        StyleLane.addToCart(p);
+        document.getElementById("productDetailModal").classList.remove("open");
+      };
+      document.getElementById("productDetailModal").classList.add("open");
+    };
+
+    window.refreshHomeProducts = async function () {
+      try {
+        const res = await fetch("/api/products");
+        const data = await res.json();
+        if (res.ok && data.products) {
+          allProducts = data.products;
+          renderCatalog();
+          loadHomeAnalytics();
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
+    async function loadHomeAnalytics() {
+      try {
+        const res = await fetch("/api/analytics/public");
+        const data = await res.json();
+        if (!res.ok) return;
+
+        const catCtx = document.getElementById("homeCategoryChart");
+        const stockCtx = document.getElementById("homeStockChart");
+        if (catCtx && typeof Chart !== "undefined") {
+          if (homeCatChart) homeCatChart.destroy();
+          homeCatChart = new Chart(catCtx, {
+            type: "bar",
+            data: {
+              labels: data.by_category.map((c) => c.category),
+              datasets: [
+                {
+                  label: "Total Units in Stock",
+                  data: data.by_category.map((c) => c.total_units),
+                  backgroundColor: ["#141210", "#c9838a", "#b89768", "#e8b4b8", "#73685e"],
+                  borderRadius: 8,
+                },
+              ],
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+          });
+        }
+
+        if (stockCtx && typeof Chart !== "undefined") {
+          if (homeStockChart) homeStockChart.destroy();
+          homeStockChart = new Chart(stockCtx, {
+            type: "doughnut",
+            data: {
+              labels: data.stock_availability.map((s) => s.status),
+              datasets: [
+                {
+                  data: data.stock_availability.map((s) => s.count),
+                  backgroundColor: ["#216e4e", "#c9838a", "#a61b1b"],
+                  borderWidth: 2,
+                  borderColor: "#ffffff",
+                },
+              ],
+            },
+            options: { responsive: true, maintainAspectRatio: false, cutout: "65%" },
+          });
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      renderCatalog();
+      loadHomeAnalytics();
+
+      document.getElementById("homeSearchInput")?.addEventListener("input", renderCatalog);
+      document.getElementById("homeStockFilter")?.addEventListener("change", renderCatalog);
+      document.querySelectorAll("#homeCategoryPills .filter-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#homeCategoryPills .filter-pill").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          selectedCategory = btn.dataset.category || "All";
+          renderCatalog();
+        });
+      });
+
+      document.getElementById("closeProductModal")?.addEventListener("click", () => {
+        document.getElementById("productDetailModal").classList.remove("open");
+      });
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,547 @@
+{% extends "base.html" %}
+
+{% block title %}Administrator Dashboard – StyleLane{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  <aside class="dashboard-sidebar">
+    <div class="sidebar-profile">
+      <small>System Administrator</small>
+      <strong>{{ user.full_name }}</strong>
+      <span style="font-size:0.78rem;color:var(--ink-muted);">{{ user.email }}</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#sec-kpis" class="sidebar-link active">Overview &amp; Analytics</a>
+      <a href="#sec-catalog" class="sidebar-link">Manage Products</a>
+      <a href="#sec-users" class="sidebar-link">Users &amp; Roles</a>
+      <a href="#sec-alerts" class="sidebar-link">SNS Low-Stock Alerts</a>
+      <a href="#sec-cloud" class="sidebar-link">AWS Cloud Telemetry</a>
+      <a href="/api/reports/inventory.csv" class="sidebar-link">Download CSV Report</a>
+    </nav>
+    <div class="quote-banner" style="margin:auto 0 0;padding:18px;">
+      <blockquote style="font-size:1.1rem;margin-bottom:4px;">"Elegance is the only beauty that never fades."</blockquote>
+      <cite>Admin Operations</cite>
+    </div>
+  </aside>
+
+  <main class="dashboard-main">
+    <div class="dash-header">
+      <div>
+        <span class="eyebrow">Administrator Command Center</span>
+        <h1>Inventory, Sales &amp; Role Governance</h1>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="/api/reports/inventory.csv" class="btn btn-outline btn-sm">Export Inventory CSV</a>
+        <button type="button" class="btn btn-primary btn-sm" id="openAddProductBtn">+ Add New Product</button>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <section id="sec-kpis" class="kpi-grid">
+      <div class="kpi-card">
+        <span>Total Products</span>
+        <strong id="kpiProducts">0</strong>
+        <small>Active catalog SKUs</small>
+      </div>
+      <div class="kpi-card">
+        <span>Total Inventory Value</span>
+        <strong id="kpiValue">$0</strong>
+        <small id="kpiUnits">0 total units</small>
+      </div>
+      <div class="kpi-card">
+        <span>Total Customers</span>
+        <strong id="kpiCustomers">0</strong>
+        <small>Registered retail buyers</small>
+      </div>
+      <div class="kpi-card">
+        <span>Total Orders</span>
+        <strong id="kpiOrders">0</strong>
+        <small id="kpiRevenue">$0 order revenue</small>
+      </div>
+      <div class="kpi-card">
+        <span>Low / Out of Stock</span>
+        <strong id="kpiLowStock" style="color:var(--status-out);">0</strong>
+        <small>Requires attention</small>
+      </div>
+    </section>
+
+    <!-- 4 Analytics Charts -->
+    <section class="charts-grid">
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>Monthly Sales Revenue (USD)</h3>
+          <span class="eyebrow">Zara US Sample + Live</span>
+        </div>
+        <div class="chart-box"><canvas id="adminSalesChart"></canvas></div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>Inventory Value by Category</h3>
+          <span class="eyebrow">Catalog Mix</span>
+        </div>
+        <div class="chart-box"><canvas id="adminCategoryChart"></canvas></div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>Stock Availability Breakdown</h3>
+          <span class="eyebrow">Auto Status</span>
+        </div>
+        <div class="chart-box"><canvas id="adminStockChart"></canvas></div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>Shipment Status Overview</h3>
+          <span class="eyebrow">Logistics</span>
+        </div>
+        <div class="chart-box"><canvas id="adminShipmentChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Product Inventory CRUD -->
+    <section id="sec-catalog" class="panel-card">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Full CRUD Management</span>
+          <h2>Fashion Product Catalog</h2>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <input type="text" id="adminProductSearch" class="form-control" placeholder="Search SKU or name..." />
+          <button type="button" class="btn btn-pink btn-sm" id="openAddProductBtn2">+ Add Product</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="luxury-table">
+          <thead>
+            <tr>
+              <th>Photo</th>
+              <th>SKU</th>
+              <th>Product Name</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminProductsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Users & Role Management -->
+    <section id="sec-users" class="panel-card">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">Access Control</span>
+          <h2>Manage Users &amp; Roles</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="luxury-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Auth Provider</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminUsersBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Low Stock Alerts & Cloud Health -->
+    <section id="sec-alerts" class="charts-grid">
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>Amazon SNS Low-Stock Alerts</h3>
+          <span class="eyebrow">Notifications</span>
+        </div>
+        <div id="adminAlertsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+
+      <div id="sec-cloud" class="panel-card">
+        <div class="panel-head">
+          <h3>AWS Cloud Infrastructure Health</h3>
+          <span class="eyebrow">Live Telemetry</span>
+        </div>
+        <div id="adminCloudHealth" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Add / Edit Product Modal -->
+<div class="modal-backdrop" id="productModal">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h3 id="productModalTitle" style="font-size:1.75rem;">Add Fashion Product</h3>
+      <button type="button" class="btn btn-soft btn-sm" id="closeAdminProductModal">Close</button>
+    </div>
+    <form id="adminProductForm">
+      <input type="hidden" id="prodId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="prodCode">Product Code (SKU)</label>
+          <input type="text" id="prodCode" class="form-control" placeholder="Auto-generated if blank (e.g. SL-1016)" />
+        </div>
+        <div class="form-group">
+          <label for="prodName">Product Name</label>
+          <input type="text" id="prodName" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label for="prodCategory">Category</label>
+          <select id="prodCategory" class="form-control" required>
+            <option value="Dresses & Gowns">Dresses &amp; Gowns</option>
+            <option value="Ethnic & Couture">Ethnic &amp; Couture</option>
+            <option value="Outerwear & Tailoring">Outerwear &amp; Tailoring</option>
+            <option value="Tops & Shirts">Tops &amp; Shirts</option>
+            <option value="Bottoms & Sets">Bottoms &amp; Sets</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="prodPrice">Price (USD)</label>
+          <input type="number" id="prodPrice" step="0.01" min="1" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label for="prodStock">Stock Quantity</label>
+          <input type="number" id="prodStock" min="0" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label for="prodReorder">Reorder Threshold</label>
+          <input type="number" id="prodReorder" min="1" value="10" class="form-control" required />
+        </div>
+        <div class="form-group full">
+          <label for="prodImage">Image Path or URL</label>
+          <input type="text" id="prodImage" class="form-control" value="/static/images/products/floral-summer-dress.jpg" required />
+        </div>
+        <div class="form-group full">
+          <label for="prodDesc">Description</label>
+          <textarea id="prodDesc" rows="3" class="form-control" required></textarea>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:10px;">
+        <button type="submit" class="btn btn-primary">Save Product</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    let allProducts = [];
+    const charts = {};
+
+    function mountChart(key, canvasId, config) {
+      const el = document.getElementById(canvasId);
+      if (!el || typeof Chart === "undefined") return;
+      if (charts[key]) charts[key].destroy();
+      charts[key] = new Chart(el, config);
+    }
+
+    async function loadAll() {
+      const [aRes, pRes, uRes, alRes] = await Promise.all([
+        fetch("/api/analytics"),
+        fetch("/api/products"),
+        fetch("/api/users"),
+        fetch("/api/alerts"),
+      ]);
+      const aData = await aRes.json();
+      const pData = await pRes.json();
+      const uData = await uRes.json();
+      const alData = await alRes.json();
+
+      // KPIs
+      const k = aData.kpis || {};
+      document.getElementById("kpiProducts").textContent = k.total_products ?? 0;
+      document.getElementById("kpiValue").textContent = `$${Number(k.total_inventory_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById("kpiUnits").textContent = `${k.total_units ?? 0} total units in stock`;
+      document.getElementById("kpiCustomers").textContent = k.total_customers ?? 0;
+      document.getElementById("kpiOrders").textContent = k.total_orders ?? 0;
+      document.getElementById("kpiRevenue").textContent = `$${Number(k.total_order_revenue || 0).toFixed(2)} live order revenue`;
+      document.getElementById("kpiLowStock").textContent = (k.low_stock_count || 0) + (k.out_of_stock_count || 0);
+
+      // Charts
+      mountChart("sales", "adminSalesChart", {
+        type: "line",
+        data: {
+          labels: aData.monthly_sales.map((m) => m.month_label),
+          datasets: [
+            {
+              label: "Revenue (USD)",
+              data: aData.monthly_sales.map((m) => m.revenue_usd),
+              borderColor: "#141210",
+              backgroundColor: "rgba(232,180,184,0.35)",
+              fill: true,
+              tension: 0.35,
+            },
+          ],
+        },
+        options: { responsive: true, maintainAspectRatio: false },
+      });
+
+      mountChart("cat", "adminCategoryChart", {
+        type: "bar",
+        data: {
+          labels: aData.by_category.map((c) => c.category),
+          datasets: [
+            {
+              label: "Inventory Value (USD)",
+              data: aData.by_category.map((c) => c.category_value),
+              backgroundColor: ["#141210", "#c9838a", "#b89768", "#e8b4b8", "#73685e"],
+              borderRadius: 8,
+            },
+          ],
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      });
+
+      mountChart("stock", "adminStockChart", {
+        type: "doughnut",
+        data: {
+          labels: aData.stock_availability.map((s) => s.status),
+          datasets: [
+            {
+              data: aData.stock_availability.map((s) => s.count),
+              backgroundColor: ["#216e4e", "#c9838a", "#a61b1b"],
+              borderColor: "#ffffff",
+              borderWidth: 2,
+            },
+          ],
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: "64%" },
+      });
+
+      mountChart("ship", "adminShipmentChart", {
+        type: "bar",
+        data: {
+          labels: aData.shipment_status.map((s) => s.status),
+          datasets: [
+            {
+              label: "Shipments",
+              data: aData.shipment_status.map((s) => s.count),
+              backgroundColor: "#c9838a",
+              borderRadius: 8,
+            },
+          ],
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      });
+
+      allProducts = pData.products || [];
+      renderProductsTable();
+      renderUsersTable(uData.users || []);
+      renderAlerts(alData.alerts || []);
+      renderCloudHealth(aData.cloud_services || {});
+    }
+
+    function renderProductsTable() {
+      const q = (document.getElementById("adminProductSearch").value || "").trim().toLowerCase();
+      const rows = allProducts.filter(
+        (p) => !q || p.name.toLowerCase().includes(q) || p.product_code.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
+      );
+      document.getElementById("adminProductsBody").innerHTML = rows
+        .map(
+          (p) => `
+          <tr>
+            <td><img class="table-thumb" src="${StyleLane.escapeHtml(p.image_url)}" alt="${StyleLane.escapeHtml(p.name)}" /></td>
+            <td><code>${StyleLane.escapeHtml(p.product_code)}</code></td>
+            <td><strong>${StyleLane.escapeHtml(p.name)}</strong></td>
+            <td>${StyleLane.escapeHtml(p.category)}</td>
+            <td>$${Number(p.price).toFixed(2)}</td>
+            <td><strong>${p.stock_quantity}</strong></td>
+            <td><span class="stock-badge ${StyleLane.statusBadgeClass(p.stock_status)}">${StyleLane.escapeHtml(p.stock_status)}</span></td>
+            <td>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-soft btn-sm" onclick="editAdminProduct(${p.id})">Edit</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteAdminProduct(${p.id}, '${StyleLane.escapeHtml(p.name)}')">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function renderUsersTable(users) {
+      document.getElementById("adminUsersBody").innerHTML = users
+        .map(
+          (u) => `
+          <tr>
+            <td><strong>${StyleLane.escapeHtml(u.full_name)}</strong></td>
+            <td>${StyleLane.escapeHtml(u.email)}</td>
+            <td><code>${StyleLane.escapeHtml(u.auth_provider)}</code></td>
+            <td>
+              <select class="form-control" id="role-${u.id}" style="padding:6px 10px;">
+                <option value="customer" ${u.role === "customer" ? "selected" : ""}>customer</option>
+                <option value="manager" ${u.role === "manager" ? "selected" : ""}>manager</option>
+                <option value="vendor" ${u.role === "vendor" ? "selected" : ""}>vendor</option>
+                <option value="admin" ${u.role === "admin" ? "selected" : ""}>admin</option>
+              </select>
+            </td>
+            <td>
+              <select class="form-control" id="active-${u.id}" style="padding:6px 10px;">
+                <option value="true" ${u.is_active ? "selected" : ""}>Active</option>
+                <option value="false" ${!u.is_active ? "selected" : ""}>Disabled</option>
+              </select>
+            </td>
+            <td>
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveUserRole(${u.id})">Update</button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function renderAlerts(alerts) {
+      const container = document.getElementById("adminAlertsList");
+      container.innerHTML = alerts.length
+        ? alerts
+            .slice(0, 8)
+            .map(
+              (a) => `
+            <div style="padding:12px;border:1px solid var(--border-sand);border-radius:10px;background:${a.is_resolved ? "var(--bg-cream)" : "var(--pink-soft-bg)"};display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <div>
+                <small style="font-weight:700;color:var(--pink-dusty);">${StyleLane.escapeHtml(a.alert_type)} &bull; ${StyleLane.escapeHtml(a.channel)}</small>
+                <div style="font-size:0.86rem;">${StyleLane.escapeHtml(a.message)}</div>
+              </div>
+              ${
+                a.is_resolved
+                  ? `<span class="stock-badge badge-in">Resolved</span>`
+                  : `<button type="button" class="btn btn-soft btn-sm" onclick="resolveAdminAlert(${a.id})">Resolve</button>`
+              }
+            </div>`
+            )
+            .join("")
+        : `<p style="color:var(--ink-muted);">All inventory thresholds healthy.</p>`;
+    }
+
+    function renderCloudHealth(cloud) {
+      const container = document.getElementById("adminCloudHealth");
+      const items = [
+        { title: "Database Engine", val: cloud.database?.backend, sub: cloud.database?.mode === "cloud" ? cloud.database?.host : "Local SQLite fallback active" },
+        { title: "Cache Layer", val: cloud.cache?.backend, sub: `Hits: ${cloud.cache?.hits ?? 0} | Misses: ${cloud.cache?.misses ?? 0} | Keys: ${cloud.cache?.active_keys ?? 0}` },
+        { title: "Notifications", val: cloud.sns?.backend, sub: cloud.sns?.topic_arn },
+        { title: "Authentication", val: cloud.cognito?.backend, sub: cloud.cognito?.user_pool_id },
+      ];
+      container.innerHTML = items
+        .map(
+          (item) => `
+          <div style="padding:12px 14px;border:1px solid var(--border-sand);border-radius:10px;background:var(--bg-beige-soft);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:0.9rem;">${StyleLane.escapeHtml(item.title)}</strong>
+              <span class="stock-badge badge-in">Online</span>
+            </div>
+            <div style="font-size:0.86rem;font-weight:600;margin-top:4px;">${StyleLane.escapeHtml(item.val || "")}</div>
+            <small style="color:var(--ink-muted);">${StyleLane.escapeHtml(item.sub || "")}</small>
+          </div>`
+        )
+        .join("");
+    }
+
+    function openProductModal(product) {
+      document.getElementById("productModalTitle").textContent = product ? `Edit ${product.name}` : "Add Fashion Product";
+      document.getElementById("prodId").value = product ? product.id : "";
+      document.getElementById("prodCode").value = product ? product.product_code : "";
+      document.getElementById("prodCode").disabled = Boolean(product);
+      document.getElementById("prodName").value = product ? product.name : "";
+      document.getElementById("prodCategory").value = product ? product.category : "Dresses & Gowns";
+      document.getElementById("prodPrice").value = product ? product.price : "";
+      document.getElementById("prodStock").value = product ? product.stock_quantity : 20;
+      document.getElementById("prodReorder").value = product ? product.reorder_level : 10;
+      document.getElementById("prodImage").value = product ? product.image_url : "/static/images/products/floral-summer-dress.jpg";
+      document.getElementById("prodDesc").value = product ? product.description : "";
+      document.getElementById("productModal").classList.add("open");
+    }
+
+    window.editAdminProduct = function (id) {
+      const p = allProducts.find((item) => item.id === id);
+      if (p) openProductModal(p);
+    };
+
+    window.deleteAdminProduct = async function (id, name) {
+      if (!confirm(`Delete "${name}" from StyleLane catalog?`)) return;
+      const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) {
+        StyleLane.toast(data.error || "Delete failed.");
+        return;
+      }
+      StyleLane.toast(data.message);
+      loadAll();
+    };
+
+    window.saveUserRole = async function (userId) {
+      const role = document.getElementById(`role-${userId}`).value;
+      const is_active = document.getElementById(`active-${userId}`).value === "true";
+      const res = await fetch(`/api/users/${userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role, is_active }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        StyleLane.toast(data.error || "Failed to update user.");
+        return;
+      }
+      StyleLane.toast(`Updated ${data.user.full_name} (${data.user.role}).`);
+      loadAll();
+    };
+
+    window.resolveAdminAlert = async function (alertId) {
+      const res = await fetch(`/api/alerts/${alertId}/resolve`, { method: "POST" });
+      if (res.ok) {
+        StyleLane.toast("Stock alert marked resolved.");
+        loadAll();
+      }
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadAll();
+      document.getElementById("adminProductSearch").addEventListener("input", renderProductsTable);
+      document.getElementById("openAddProductBtn").addEventListener("click", () => openProductModal(null));
+      document.getElementById("openAddProductBtn2").addEventListener("click", () => openProductModal(null));
+      document.getElementById("closeAdminProductModal").addEventListener("click", () => {
+        document.getElementById("productModal").classList.remove("open");
+      });
+
+      document.getElementById("adminProductForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("prodId").value;
+        const payload = {
+          product_code: document.getElementById("prodCode").value.trim(),
+          name: document.getElementById("prodName").value.trim(),
+          category: document.getElementById("prodCategory").value,
+          price: Number(document.getElementById("prodPrice").value),
+          stock_quantity: Number(document.getElementById("prodStock").value),
+          reorder_level: Number(document.getElementById("prodReorder").value),
+          image_url: document.getElementById("prodImage").value.trim(),
+          description: document.getElementById("prodDesc").value.trim(),
+        };
+
+        const url = id ? `/api/products/${id}` : "/api/products";
+        const method = id ? "PUT" : "POST";
+        const res = await fetch(url, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          StyleLane.toast(data.error || "Could not save product.");
+          return;
+        }
+        document.getElementById("productModal").classList.remove("open");
+        StyleLane.toast(id ? "Product updated successfully." : "New product added to catalog!");
+        loadAll();
+      });
+    });
+  })();
+</script>
+{% endblock %}
